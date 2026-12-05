@@ -1,6 +1,7 @@
 import calendar
 import traceback
 from datetime import date, timedelta
+from functools import lru_cache
 from pathlib import Path
 
 import joblib
@@ -41,7 +42,96 @@ def check_range(feature, value):
 
 
 
+def _clean_key(name):
+    return (
+        str(name)
+        .strip()
+        .lower()
+        .replace(" ", "")
+        .replace("-", "")
+        .replace("_", "")
+        .replace(".", "")
+    )
+
+
+@lru_cache(maxsize=1)
+def _district_lookup():
+    """Load district centroids, elevation, and seasonal weather averages from the local dataset."""
+    csv_path = BASE_DIR / "india_district_crop_dataset_1997_2015.csv"
+    cols = [
+        "state", "district", "season",
+        "centroid_lat", "centroid_lon", "elevation_m",
+        "temp_mean_c", "humidity_pct", "rainfall_mm",
+    ]
+    df = pd.read_csv(csv_path, usecols=cols, low_memory=False)
+    df["state_key"] = df["state"].map(_clean_key)
+    df["district_key"] = df["district"].map(_clean_key)
+    df["season_key"] = df["season"].astype(str).str.strip().str.title()
+
+    lookup = {}
+    for (s_key, d_key), group in df.groupby(["state_key", "district_key"]):
+        seasons = {}
+        for s_name, s_group in group.groupby("season_key"):
+            seasons[s_name] = (
+                float(s_group["temp_mean_c"].mean()),
+                float(s_group["humidity_pct"].mean()),
+                float(s_group["rainfall_mm"].mean()),
+            )
+        lookup[(s_key, d_key)] = {
+            "latitude": float(group["centroid_lat"].iloc[0]),
+            "longitude": float(group["centroid_lon"].iloc[0]),
+            "elevation_m": float(group["elevation_m"].iloc[0]),
+            "seasons": seasons,
+            "fallback_weather": (
+                float(group["temp_mean_c"].mean()),
+                float(group["humidity_pct"].mean()),
+                float(group["rainfall_mm"].mean()),
+            ),
+        }
+    return lookup
+
+
+def get_dataset_weather(state, district, season):
+    entry = _district_lookup().get((_clean_key(state), _clean_key(district)))
+    if not entry:
+        return None
+    return entry["seasons"].get(season) or entry["fallback_weather"]
+
+
 def get_location(state, district):
+    # 1. Instant local lookup from the district dataset (avoids Nominatim cloud IP blocks)
+    local = _district_lookup().get((_clean_key(state), _clean_key(district)))
+    if local is not None:
+        return {
+            "latitude": local["latitude"],
+            "longitude": local["longitude"],
+            "elevation_m": local["elevation_m"],
+        }
+
+    errors = []
+
+    # 2. Open-Meteo Geocoding fallback (cloud-friendly, no API key required)
+    try:
+        response = requests.get(
+            "https://geocoding-api.open-meteo.com/v1/search",
+            params={"name": district, "count": 10, "language": "en", "format": "json"},
+            timeout=15,
+        )
+        response.raise_for_status()
+        results = response.json().get("results") or []
+        state_norm = _clean_key(state)
+        india_matches = [r for r in results if r.get("country_code") == "IN"]
+        for item in india_matches:
+            if state_norm and state_norm in _clean_key(item.get("admin1", "")):
+                return {"latitude": float(item["latitude"]), "longitude": float(item["longitude"])}
+        if india_matches:
+            return {"latitude": float(india_matches[0]["latitude"]), "longitude": float(india_matches[0]["longitude"])}
+        if results:
+            return {"latitude": float(results[0]["latitude"]), "longitude": float(results[0]["longitude"])}
+    except requests.RequestException as error:
+        errors.append("Open-Meteo geocoding failed: " + str(error))
+
+    # 3. OpenStreetMap Nominatim final fallback
     try:
         response = requests.get(
             "https://nominatim.openstreetmap.org/search",
@@ -51,29 +141,22 @@ def get_location(state, district):
                 "limit": 5
             },
             headers={
-                "User-Agent": "CropWise Student Project"
+                "User-Agent": "CropWise/1.0 (https://github.com/Anudeep2007-123/CROP-WISE)"
             },
-            timeout=30
+            timeout=20
         )
-
         response.raise_for_status()
         places = response.json()
-
         for place in places:
-            lat = float(place["lat"])
-            lon = float(place["lon"])
-
             return {
-                "latitude": lat,
-                "longitude": lon
+                "latitude": float(place["lat"]),
+                "longitude": float(place["lon"])
             }
-
         return None
-
     except requests.RequestException as error:
-        raise RuntimeError(
-            "OpenStreetMap location service failed: " + str(error)
-        )
+        errors.append("OpenStreetMap location service failed: " + str(error))
+
+    raise RuntimeError("; ".join(errors))
 
 
 def get_historical_weather(lat, lon, season):
@@ -226,19 +309,31 @@ def recommend_crop(state, district, season, ph, nitrogen, soc, clay, sand, weath
             note = "The forecast service did not respond, so 1997-2015 averages were used instead."
 
     if weather is None:
-        weather = get_historical_weather(lat, lon, season)
+        try:
+            weather = get_historical_weather(lat, lon, season)
+        except Exception:
+            traceback.print_exc()
+            weather = None
         if weather is None:
-            return {"error": "Historical weather not available"}
+            weather = get_dataset_weather(state, district, season)
+            if weather is None:
+                return {"error": "Historical weather not available"}
+            note = "Average of historical district climate records (1997-2015)."
 
     temperature, humidity, rainfall = weather
 
-    response = requests.get(
-        "https://api.open-meteo.com/v1/elevation",
-        params={"latitude": lat, "longitude": lon},
-        timeout=30
-    )
-    response.raise_for_status()
-    elevation = float(response.json()["elevation"][0])
+    elevation = place.get("elevation_m")
+    try:
+        response = requests.get(
+            "https://api.open-meteo.com/v1/elevation",
+            params={"latitude": lat, "longitude": lon},
+            timeout=15
+        )
+        response.raise_for_status()
+        elevation = float(response.json()["elevation"][0])
+    except Exception:
+        if elevation is None:
+            raise
 
     automatic = {
         "temp_mean_c": temperature,
