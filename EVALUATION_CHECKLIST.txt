@@ -1,0 +1,42 @@
+CROPWISE - EVALUATION DEMONSTRATION CHECKLIST
+
+The college rubric has five sections (40 marks total):
+
+1. PRESENTATION - 5 marks
+   Demonstrate the problem, objectives, methodology, architecture, technology stack,
+   explanation and PPT. Explain the flow: frontend -> FastAPI -> model/weather/data -> MySQL.
+
+2. CODE EXECUTION - 20 marks
+   Demonstrate prediction, weather retrieval/fallback, out-of-range checks, top-3 output,
+   history save/read/delete, district analysis, Crop Guide loading and crop comparison.
+   Explain main.py, weather.py, database.py and Frontend/app.js.
+   Test invalid input, missing district, weather failure and empty history.
+
+3. DATABASE DESIGN - 5 marks
+   Tables in this version:
+   - prediction_history: stores each consultation and its inputs/result.
+   - crop_guide: stores 63 crop guide entries, season counts and observed condition ranges.
+   Explain that crop_guide is seeded from the supplied historical dataset on first request.
+   Prediction history remains shared across visitors; user login and per-user history are
+   not implemented in this version. Do not claim otherwise.
+
+4. STAKEHOLDER USAGE - 5 marks
+   - Agriculture Officer: inspect district historical crop records and review predictions.
+   - Agronomist: explore crop profiles and compare observed ranges.
+   - Input Supplier: use crop/soil context to support discussions about farm inputs.
+   The Fertilizer Advisor (fertilizer.py) gives a dose with a comparison table as proof.
+
+5. PROJECT INNOVATION - 5 marks
+   Demonstrate district-aware weather context, out-of-range/anomaly checks, historical
+   district analysis, a searchable 63-crop library, visual condition ranges and crop comparison.
+
+IMPORTANT TECHNICAL LIMITATIONS TO EXPLAIN HONESTLY
+- Dataset: 34,903 records, 48 columns, 63 distinct dominant_crop labels (1997-2015).
+- The supplied trained model has 15 output classes, not 63. Crop Guide includes all 63
+  dataset crop labels; the ML model does not predict all 63.
+- Crop Guide condition ranges are 10th-90th percentiles of observed dataset records where
+  that crop is dominant. They are descriptive historical ranges, not agronomic optimum
+  values or a guarantee of successful cultivation.
+- Crop photos load from Wikipedia and need an internet connection (hero.jpg is the fallback).
+- Fertilizer doses are typical package-of-practice values; P and K are not in the soil data, so standard doses are used.
+- No authentication is implemented; history is currently global/shared.

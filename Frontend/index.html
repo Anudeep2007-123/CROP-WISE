@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CropWise | Smarter crop guidance</title>
+  <link rel="icon" type="image/svg+xml" href="/static/crop_icon.svg">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- LOGIN & FARMER SELECTION SCREEN (Shown first before website opens) -->
+  <div id="auth-screen" class="auth-overlay">
+    <div class="auth-card">
+      <div class="brand" style="margin-bottom: 18px;">
+        <span class="brand-mark" aria-hidden="true">🌱</span>
+        <span>CropWise<small>OFFICER PORTAL</small></span>
+      </div>
+
+      <!-- Step A: Role & Officer Login -->
+      <div id="auth-step-login">
+        <h2>Sign in to CropWise</h2>
+        <p style="margin: 6px 0 20px; font-size: 13px;">Select your role and sign in to continue.</p>
+        <form id="login-form" class="field-grid">
+          <label>
+            Role
+            <select id="login-role" required>
+              <option value="officer">Agricultural Officer</option>
+            </select>
+          </label>
+          <label>
+            Officer Username
+            <input type="text" id="login-username" placeholder="Enter username" required>
+          </label>
+          <label>
+            Password
+            <input type="password" id="login-password" placeholder="Enter password" required>
+          </label>
+          <div id="login-message"></div>
+          <button type="submit" class="button button-primary" style="width:100%;">Continue <span>→</span></button>
+        </form>
+      </div>
+
+      <!-- Step B: Choose or Add Farmer & Farmer Language -->
+      <div id="auth-step-farmer" hidden>
+        <h2>Select Farmer &amp; Language</h2>
+        <p id="welcome-officer" style="margin: 6px 0 18px; font-size: 13px;"></p>
+        <div class="field-grid">
+          <label>
+            Existing Farmer
+            <select id="farmer-select">
+              <option value="">Choose a farmer</option>
+            </select>
+          </label>
+
+          <label>
+            Or Register New Farmer
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="farmer-name" placeholder="Enter new farmer name">
+              <button type="button" id="add-farmer" class="button button-outline">+ Add</button>
+            </div>
+          </label>
+
+          <div class="lang-step-box">
+            <label for="farmer-language">
+              Ask Farmer: Which language do you know?
+              <small>Select the farmer's known language for the printed slip (English is default).</small>
+            </label>
+            <select id="farmer-language">
+              <option value="en" selected>English (Default)</option>
+              <option value="te">తెలుగు (Telugu)</option>
+              <option value="hi">हिन्दी (Hindi)</option>
+              <option value="ml">മലയാളം (Malayalam)</option>
+              <option value="kn">ಕನ್ನಡ (Kannada)</option>
+              <option value="ta">தமிழ் (Tamil)</option>
+            </select>
+            <div id="language-pills" class="language-pills" role="group" aria-label="Select farmer language"></div>
+          </div>
+
+          <div id="farmer-message"></div>
+          <button type="button" id="enter-site-btn" class="button button-primary" style="width:100%;">Open CropWise for Farmer <span>→</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN WEBSITE (Hidden until login & farmer selection complete) -->
+  <div id="app-shell" hidden>
+    <header class="topbar">
+      <a class="brand" href="#" onclick="showPage('home'); return false;">
+        <span class="brand-mark" aria-hidden="true">🌱</span>
+        <span>CropWise<small>GROW WITH INSIGHT</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-button active" data-page="home" onclick="showPage('home')">Home</button>
+        <button class="nav-button" data-page="predict" onclick="showPage('predict')">Predict</button>
+        <button class="nav-button" data-page="crop-guide" onclick="showPage('crop-guide')">Crop Guide</button>
+        <button class="nav-button" data-page="history" onclick="showPage('history')">History</button>
+        <button class="nav-button" data-page="analysis" onclick="showPage('analysis')">Analysis</button>
+        <button class="nav-button" data-page="about" onclick="showPage('about')">About</button>
+      </nav>
+      <div class="session-bar">
+        <span id="active-session-label" class="session-pill"></span>
+        <label class="session-lang-wrap" title="Farmer's known language for printed slip">
+          <span>Slip:</span>
+          <select id="session-language" aria-label="Farmer Slip Language">
+            <option value="en">English</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="ml">മലയാളം (Malayalam)</option>
+            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+          </select>
+        </label>
+        <button type="button" class="button button-outline button-small" onclick="switchFarmer()">Switch Farmer</button>
+        <button type="button" class="button button-outline button-small" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="home" class="page home-page">
+        <div class="hero">
+          <div class="hero-shade"></div>
+          <div class="hero-content">
+            <span class="eyebrow light-eyebrow"><span class="eyebrow-dot"></span> AGRICULTURE • DATA • POSSIBILITY</span>
+            <h1>Better decisions.<br><em>Healthier harvests.</em></h1>
+            <p>Discover crop possibilities shaped by your soil, season and district weather data.</p>
+            <div class="hero-actions">
+              <button class="button button-gold" onclick="showPage('predict')">Explore crop recommendations <span>→</span></button>
+              <button class="button button-glass" onclick="showPage('analysis')">View district insights</button>
+            </div>
+            <div class="hero-footnote"><span class="mini-leaf">🌱</span> Evidence-led crop guidance for a changing season</div>
+          </div>
+          <div class="hero-stamp"><span>GROW</span><strong>WISE</strong><small>SEASON BY SEASON</small></div>
+        </div>
+
+        <div class="home-intro">
+          <div><span class="eyebrow">A MORE INFORMED START</span><h2>Let the land guide<br>the next step.</h2></div>
+          <p>CropWise brings soil information and district weather context together to help agriculture professionals explore suitable crops — with clear confidence scores and checks when conditions fall outside the model's experience.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <span class="feature-icon">☼</span><span class="feature-number">01 / WEATHER</span>
+            <h3>Seasonal context</h3><p>Weather values are gathered for the selected district, with historical records used when a forecast is unavailable.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon">⌁</span><span class="feature-number">02 / SOIL</span>
+            <h3>Know your soil</h3><p>Use soil pH, nitrogen, organic carbon, clay and sand values to explore crop suitability.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon">◈</span><span class="feature-number">03 / INSIGHT</span>
+            <h3>Clear recommendations</h3><p>Review the top three model predictions, confidence scores and district crop records.</p>
+          </article>
+        </div>
+        <div class="home-banner"><div><span class="eyebrow light-eyebrow">YOUR NEXT SEASON STARTS WITH DATA</span><h2>Make every field<br>count.</h2></div><button class="button button-gold" onclick="showPage('predict')">Start a consultation <span>→</span></button></div>
+      </section>
+
+      <section id="predict" class="page" hidden>
+        <div class="page-heading"><span class="eyebrow">CROP CONSULTATION</span><h1>Find your <em>best-fit crops.</em></h1><p id="predict-farmer-subtitle">Choose your location, enter soil details, and let CropWise evaluate the conditions.</p></div>
+        <ol class="stepper"><li id="dot-1" class="active"><span>1</span> Location</li><li id="dot-2"><span>2</span> Soil profile</li></ol>
+        <form id="predict-form" class="predict-form">
+          <div id="step-1" class="form-step">
+            <div class="form-section-head"><span class="section-icon">⌖</span><div><h2>Where is your field?</h2><p>Choose the state and district for weather and location context.</p></div></div>
+            <div class="field-grid two">
+              <label>State <select id="state"><option value="">Loading states...</option></select></label>
+              <label>District <select id="district" disabled><option value="">Choose a state first</option></select></label>
+            </div>
+            <div class="form-bottom"><span class="helper-text">Location helps CropWise retrieve relevant weather information.</span><button type="button" id="next-button" class="button button-primary">Continue to soil <span>→</span></button></div>
+          </div>
+          <div id="step-2" class="form-step" hidden>
+            <div class="form-section-head"><span class="section-icon">❋</span><div><h2>Your soil profile</h2><p>Enter the values available from your soil health information.</p></div></div>
+            <p id="chosen-place" class="chosen-place"></p>
+            <div class="field-grid two">
+              <label>Season<select id="season"><option>Kharif</option><option>Rabi</option><option>Summer</option></select></label>
+              <label>Soil pH<input type="number" id="ph" step="0.1" value="6.5" required></label>
+              <label>Nitrogen <small>g/kg</small><input type="number" id="nitrogen" step="0.01" value="1.2" required></label>
+              <label>Organic carbon <small>g/kg</small><input type="number" id="soc" step="0.1" value="12" required></label>
+              <label>Clay <small>%</small><input type="number" id="clay" step="0.1" value="25" required></label>
+              <label>Sand <small>%</small><input type="number" id="sand" step="0.1" value="40" required></label>
+            </div>
+            <div class="form-bottom"><span class="helper-text">Check your values before requesting a prediction.</span><div class="button-row"><button type="button" id="back-button" class="button button-outline">← Back</button><button type="submit" id="predict-button" class="button button-primary">Predict crops <span>→</span></button></div></div>
+          </div>
+        </form>
+        <div id="predict-result"><div id="predict-message"></div><div id="slip-action-bar"></div><div id="weather-panel"></div><div id="crop-stage"></div><div id="fertilizer-stage"></div></div>
+      </section>
+
+      <section id="crop-guide" class="page" hidden>
+        <div class="page-heading">
+          <span class="eyebrow">CROP KNOWLEDGE CENTRE</span>
+          <h1>Explore the <em>crop library.</em></h1>
+          <p>Search all crops recorded in the historical dataset and compare their observed growing conditions.</p>
+        </div>
+
+        <div class="crop-tools">
+          <input id="crop-search" type="search" placeholder="Search crop name..." aria-label="Search crops">
+          <select id="crop-season" aria-label="Filter by season">
+            <option value="">All seasons</option>
+            <option>Kharif</option><option>Rabi</option><option>Summer</option>
+            <option>Winter</option><option>Autumn</option><option>Whole Year</option>
+          </select>
+          <span id="crop-count" class="crop-count">Loading crops...</span>
+        </div>
+        <div id="crop-container" class="crop-container"></div>
+
+        <div class="compare-panel">
+          <div class="page-heading">
+            <span class="eyebrow">SIDE-BY-SIDE STUDY</span>
+            <h2>Compare two crops</h2>
+            <p>Compare the seasons and observed soil and weather ranges from the dataset.</p>
+          </div>
+          <div class="compare-controls">
+            <label>First crop<select id="compare-one"></select></label>
+            <label>Second crop<select id="compare-two"></select></label>
+            <button id="compare-button" class="button button-primary" type="button">Compare crops</button>
+          </div>
+          <div id="compare-result"></div>
+        </div>
+
+        <div id="crop-popup" class="crop-popup" hidden>
+          <div class="crop-details" role="dialog" aria-modal="true" aria-labelledby="crop-detail-title">
+            <button class="popup-close" type="button" onclick="closeCrop()" aria-label="Close details">×</button>
+            <div id="crop-info"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="history" class="page" hidden>
+        <div class="page-heading page-heading-row"><div><span class="eyebrow">SAVED CONSULTATIONS</span><h1>Farmer prediction <em>history.</em></h1><p id="history-subtitle">Review previous crop recommendations for this farmer.</p></div><button id="clear-history" class="button button-outline button-small">Clear all</button></div>
+        <div id="history-list"></div>
+      </section>
+
+      <section id="analysis" class="page" hidden>
+        <div class="page-heading"><span class="eyebrow">DISTRICT INSIGHTS</span><h1>Read the <em>crop records.</em></h1><p>Explore historical dominant-crop records for a selected district.</p></div>
+        <form id="analysis-form" class="analysis-form">
+          <div class="field-grid two">
+            <label>State<select id="analysis-state"><option value="">Loading states...</option></select></label>
+            <label>District<select id="analysis-district" disabled><option value="">Choose a state first</option></select></label>
+          </div>
+          <button type="submit" class="button button-primary">Analyse district <span>→</span></button>
+        </form>
+        <div id="analysis-result"></div>
+      </section>
+
+      <section id="about" class="page" hidden>
+        <div class="page-heading"><span class="eyebrow">THE IDEA BEHIND CROPWISE</span><h1>Technology that <em>respects the land.</em></h1><p>CropWise is a decision-support project designed to make crop information easier to explore and explain.</p></div>
+        <div class="about-layout"><div class="about-feature"><span class="eyebrow light-eyebrow">OUR PURPOSE</span><h2>Useful insight.<br>Clear limitations.</h2><p>CropWise helps agronomists and agriculture officers compare crop possibilities using soil, season and district weather context.</p></div><div class="about-cards">
+          <article><span>01</span><div><h3>Crop recommendations</h3><p>The model ranks three crops and displays its confidence scores for the entered conditions.</p></div></article>
+          <article><span>02</span><div><h3>Weather and soil</h3><p>Weather data is retrieved for the district. Soil values are checked against the ranges seen during model training.</p></div></article>
+          <article><span>03</span><div><h3>Historical analysis</h3><p>District analysis summarizes dominant-crop records from the dataset. It is historical information, not a current forecast.</p></div></article>
+          <article><span>04</span><div><h3>Supplier support</h3><p>After a prediction, the Fertilizer Advisor compares soil and weather values with each crop's normal range and suggests a fertilizer dose. Suppliers can use it to discuss relevant products.</p></div></article>
+        </div></div>
+        <div class="stakeholder-workflows">
+          <h2>Who can use CropWise?</h2>
+          <div class="workflow-grid">
+            <article><h3>Agriculture Officer</h3><p>Review district crop records and use prediction results as a discussion aid.</p><button class="text-button" onclick="showPage('analysis')">Open district analysis →</button></article>
+            <article><h3>Agronomist</h3><p>Explore crop growing-condition records and compare two crops side by side.</p><button class="text-button" onclick="showPage('crop-guide')">Explore crop guide →</button></article>
+            <article><h3>Input Supplier</h3><p>Use the Fertilizer Advisor's dose and bag quantities to support conversations about farm inputs.</p><button class="text-button" onclick="showPage('crop-guide')">View crop information →</button></article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer"><div class="footer-inner"><span class="footer-brand">CropWise <span>·</span> Grow with insight</span><span>Weather: Open-Meteo &amp; NASA POWER <span>·</span> SDC-I Project 2026–27</span></div></footer>
+  </div>
+
+  <!-- PRINTABLE FARMER ADVISORY SLIP MODAL -->
+  <div id="slip-modal" class="slip-modal" hidden>
+    <div class="slip-modal-card" role="dialog" aria-modal="true" aria-labelledby="slip-modal-title">
+      <div class="slip-toolbar">
+        <div>
+          <strong id="slip-modal-title">Farmer Advisory Slip</strong>
+          <small>Review and print this slip to hand over to the farmer.</small>
+        </div>
+        <div class="slip-toolbar-actions">
+          <label class="slip-lang-label">
+            Language:
+            <select id="slip-language-select" aria-label="Slip language"></select>
+          </label>
+          <button type="button" id="print-slip-btn" class="button button-primary button-small">Print Slip</button>
+          <button type="button" id="close-slip-btn" class="button button-outline button-small">Close</button>
+        </div>
+      </div>
+      <div id="slip-print-area"></div>
+    </div>
+  </div>
+
+  <script src="/static/translations.js"></script>
+  <script src="/static/app.js"></script>
+  <script src="/static/crop_images.js"></script>
+</body>
+</html>
